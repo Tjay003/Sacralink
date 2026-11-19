@@ -415,6 +415,7 @@ export type Database = {
           id: string
           is_hidden: boolean
           kind: string | null
+          min_advance_days: number
           name: string
         }
         Insert: {
@@ -426,6 +427,7 @@ export type Database = {
           id?: string
           is_hidden?: boolean
           kind?: string | null
+          min_advance_days?: number
           name: string
         }
         Update: {
@@ -437,6 +439,7 @@ export type Database = {
           id?: string
           is_hidden?: boolean
           kind?: string | null
+          min_advance_days?: number
           name?: string
         }
         Relationships: [
@@ -1830,6 +1833,7 @@ export type Database = {
           id: string
           is_hidden: boolean
           kind: string | null
+          min_advance_days: number
           name: string
         }[]
       }

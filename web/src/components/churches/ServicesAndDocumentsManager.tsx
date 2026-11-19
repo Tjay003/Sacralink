@@ -52,6 +52,12 @@ function messageOf(error: unknown): string {
     return 'Something went wrong. Please try again.';
 }
 
+function formatLeadTimeBadge(days: number): string {
+    if (days === 0) return 'Same-day';
+    if (days === 1) return '1 day notice';
+    return `${days} days notice`;
+}
+
 /**
  * Services & Documents - where a parish office manages the services it offers (add, rename, describe,
  * reorder, hide, delete) and the documents a parishioner must upload for each one. Every change is saved
@@ -69,6 +75,7 @@ export default function ServicesAndDocumentsManager({ churchId }: ServicesAndDoc
     const [serviceForm, setServiceForm] = useState<ServiceForm | null>(null);
     const [serviceName, setServiceName] = useState('');
     const [serviceDescription, setServiceDescription] = useState('');
+    const [minAdvanceDays, setMinAdvanceDays] = useState('1');
     const [serviceFormError, setServiceFormError] = useState('');
 
     const [documentForm, setDocumentForm] = useState<DocumentForm | null>(null);
@@ -128,6 +135,7 @@ export default function ServicesAndDocumentsManager({ churchId }: ServicesAndDoc
         setServiceForm(form);
         setServiceName(service?.name ?? '');
         setServiceDescription(service?.description ?? '');
+        setMinAdvanceDays(form.mode === 'add' ? '1' : String(service?.min_advance_days ?? 1));
         setServiceFormError('');
     }
 
@@ -135,14 +143,22 @@ export default function ServicesAndDocumentsManager({ churchId }: ServicesAndDoc
         if (!serviceForm) return;
         const name = serviceName.trim();
         if (!name) return;
+
+        const trimmedDays = minAdvanceDays.trim();
+        const parsedDays = /^\d+$/.test(trimmedDays) ? Number(trimmedDays) : NaN;
+        if (!Number.isInteger(parsedDays) || parsedDays < 0 || parsedDays > 365) {
+            setServiceFormError('Minimum notice must be a whole number between 0 and 365 days.');
+            return;
+        }
+
         const description = serviceDescription.trim() || null;
         setBusy(true);
         setServiceFormError('');
         try {
             if (serviceForm.mode === 'add') {
-                await createServiceType(churchId, { name, description });
+                await createServiceType(churchId, { name, description, min_advance_days: parsedDays });
             } else {
-                await updateServiceType(serviceForm.id, { name, description });
+                await updateServiceType(serviceForm.id, { name, description, min_advance_days: parsedDays });
             }
             await reload();
             setServiceForm(null);
@@ -330,6 +346,26 @@ export default function ServicesAndDocumentsManager({ churchId }: ServicesAndDoc
                         placeholder="Shown under the service on the booking form"
                         className="input w-full text-sm"
                     />
+                </div>
+                <div>
+                    <label htmlFor="service-min-advance-days-input" className="block text-xs font-semibold text-foreground mb-1.5">
+                        Minimum notice (days)
+                    </label>
+                    <input
+                        id="service-min-advance-days-input"
+                        type="number"
+                        min={0}
+                        max={365}
+                        step={1}
+                        value={minAdvanceDays}
+                        onChange={(event) => setMinAdvanceDays(event.target.value)}
+                        onKeyDown={saveOnEnter(() => void saveService())}
+                        disabled={busy}
+                        className="input w-full sm:w-40 text-sm"
+                    />
+                    <p className="text-[11px] text-muted mt-1">
+                        0 = same-day, 1 = next day, 7 = 1 week, 30 = 1 month
+                    </p>
                 </div>
                 {serviceFormError && (
                     <p role="alert" className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
@@ -609,6 +645,9 @@ export default function ServicesAndDocumentsManager({ churchId }: ServicesAndDoc
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-sm font-semibold text-foreground break-words min-w-0">{service.name}</h3>
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-secondary-50 text-secondary-700 border-border">
+                                    {formatLeadTimeBadge(service.min_advance_days ?? 1)}
+                                </span>
                                 {service.is_hidden && (
                                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-700">
                                         <EyeOff className="w-3 h-3" />

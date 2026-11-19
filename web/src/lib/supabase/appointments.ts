@@ -890,6 +890,27 @@ export const WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE = 'Wedding appointments must 
 export const PAST_DATE_ERROR_MESSAGE = ADVANCE_BOOKING_ERROR_MESSAGE;
 export const PAST_TIME_ERROR_MESSAGE = 'Appointment time must be in the future.';
 
+/**
+ * Returns a clear, human-readable advance booking error message for a service's configured lead time.
+ * Preserves legacy messages for 1-day default and 7-day wedding default.
+ */
+export function getAdvanceBookingErrorMessage(daysAhead: number, serviceName?: string | null): string {
+    if (daysAhead <= 0) {
+        return 'Appointment date must be today or in the future.';
+    }
+    if (daysAhead === 1) {
+        return ADVANCE_BOOKING_ERROR_MESSAGE;
+    }
+    if (daysAhead === 7 && isWeddingService(undefined, serviceName)) {
+        return WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE;
+    }
+    const trimmedName = serviceName?.trim();
+    if (trimmedName) {
+        return `${trimmedName} appointments must be booked at least ${daysAhead} days in advance.`;
+    }
+    return `Appointments must be booked at least ${daysAhead} days in advance.`;
+}
+
 export interface BookingRequirementLike {
     id: string;
     requirement_name: string;
@@ -1039,11 +1060,15 @@ export function validateFutureDate(
     );
     const requiredDaysAhead = options?.daysAhead ?? (isWedding ? 7 : 1);
     const minBookableDate = getMinBookableDate(now, requiredDaysAhead);
+    const allowSameDay = Boolean(options?.allowSameDay || requiredDaysAhead <= 0);
 
-    // Unless same-day bookings are explicitly allowed, require at least 1 day in advance (or 7 days for weddings)
-    if (!options?.allowSameDay) {
+    // Unless same-day bookings are explicitly allowed, require at least requiredDaysAhead days in advance
+    if (!allowSameDay) {
         if (cleanDate < minBookableDate) {
-            const error = isWedding ? WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE : ADVANCE_BOOKING_ERROR_MESSAGE;
+            const error = getAdvanceBookingErrorMessage(
+                requiredDaysAhead,
+                options?.serviceType || (isWedding ? 'Wedding' : undefined)
+            );
             return {
                 ok: false,
                 valid: false,
@@ -1117,7 +1142,7 @@ export function validateBookingSubmission(
     // 1. Future date check
     if (input.appointmentDate !== undefined && input.appointmentDate !== null) {
         const dateRes = validateFutureDate(input.appointmentDate, input.appointmentTime, now, {
-            allowSameDay: input.allowSameDay,
+            allowSameDay: input.allowSameDay ?? (input.daysAhead !== undefined ? input.daysAhead <= 0 : undefined),
             isWedding: input.isWedding,
             serviceType: input.serviceType,
             serviceKind: input.serviceKind,

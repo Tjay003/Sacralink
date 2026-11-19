@@ -4,7 +4,7 @@ import type { Database } from '../../types/database';
 export type ServiceType = Database['public']['Tables']['church_service_types']['Row'];
 export type ServiceTypeUpdate = Pick<
     Database['public']['Tables']['church_service_types']['Update'],
-    'name' | 'description' | 'display_order' | 'is_hidden'
+    'name' | 'description' | 'display_order' | 'is_hidden' | 'min_advance_days'
 >;
 
 /** Postgres unique violation: the name is already used by another service of the parish. */
@@ -66,7 +66,7 @@ export async function getServiceTypeByKind(churchId: string, kind: string): Prom
  */
 export async function createServiceType(
     churchId: string,
-    input: { name: string; description?: string | null }
+    input: { name: string; description?: string | null; min_advance_days?: number }
 ): Promise<ServiceType> {
     const existing = await getManageableServiceTypes(churchId);
     const nextOrder = existing.reduce((highest, service) => Math.max(highest, service.display_order), 0) + 1;
@@ -78,6 +78,7 @@ export async function createServiceType(
             name: input.name,
             description: input.description ?? null,
             display_order: nextOrder,
+            min_advance_days: input.min_advance_days ?? 1,
         })
         .select('*')
         .single();

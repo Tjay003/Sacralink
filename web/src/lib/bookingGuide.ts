@@ -18,6 +18,7 @@ export interface BookingDraft {
   serviceTypeId?: string;
   serviceTypeName?: string;
   serviceKind?: string | null;
+  minAdvanceDays?: number | null;
   date?: string; // YYYY-MM-DD
   formattedDate?: string;
   time?: string; // HH:MM
@@ -218,6 +219,8 @@ export async function submitConfirmedBooking(
     isWedding,
     serviceType: draft.serviceTypeName,
     serviceKind: draft.serviceKind,
+    daysAhead: draft.minAdvanceDays ?? undefined,
+    allowSameDay: draft.minAdvanceDays === 0,
   });
 
   if (!validation.ok) {
@@ -299,6 +302,7 @@ export function rewindBookingDraft(draft: BookingDraft, targetStep: BookingStep)
     delete next.serviceTypeId;
     delete next.serviceTypeName;
     delete next.serviceKind;
+    delete next.minAdvanceDays;
     delete next.date;
     delete next.formattedDate;
     delete next.time;

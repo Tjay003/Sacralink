@@ -4,6 +4,7 @@ import { getMinBookableDate } from '../recommender';
 import {
     validateFutureDate,
     validateBookingSubmission,
+    getAdvanceBookingErrorMessage,
     ADVANCE_BOOKING_ERROR_MESSAGE,
     WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE,
 } from '../supabase/appointments';
@@ -203,6 +204,95 @@ test.describe('Wedding Scheduling Rule (At least 1 week / 7 days in advance)', (
                 const validation = validateFutureDate(cand.date);
                 expect(validation.ok).toBe(true);
             }
+        });
+
+        test('generates candidate dates respecting custom daysAhead (0, 14)', () => {
+            const sameDayCandidates = getFutureDateCandidates(5, { daysAhead: 0 });
+            expect(sameDayCandidates.length).toBe(5);
+            for (const cand of sameDayCandidates) {
+                expect(validateFutureDate(cand.date, undefined, undefined, { daysAhead: 0 }).ok).toBe(true);
+            }
+
+            const twoWeekCandidates = getFutureDateCandidates(5, { daysAhead: 14 });
+            expect(twoWeekCandidates.length).toBe(5);
+            expect(twoWeekCandidates[0].date).toBe(getMinBookableDate(new Date(), 14));
+            for (const cand of twoWeekCandidates) {
+                expect(validateFutureDate(cand.date, undefined, undefined, { daysAhead: 14 }).ok).toBe(true);
+            }
+        });
+    });
+
+    test.describe('Configurable service lead time (daysAhead & getAdvanceBookingErrorMessage)', () => {
+        const baseNow = new Date(2026, 5, 10, 12, 0, 0); // 2026-06-10 12:00
+
+        test('getAdvanceBookingErrorMessage formats messages for 0, 1, 7, and custom days', () => {
+            expect(getAdvanceBookingErrorMessage(0, 'Blessing')).toBe('Appointment date must be today or in the future.');
+            expect(getAdvanceBookingErrorMessage(1, 'Baptism')).toBe(ADVANCE_BOOKING_ERROR_MESSAGE);
+            expect(getAdvanceBookingErrorMessage(7, 'Wedding')).toBe(WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE);
+            expect(getAdvanceBookingErrorMessage(7, 'Holy Matrimony')).toBe(WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE);
+            expect(getAdvanceBookingErrorMessage(7, 'Baptism')).toBe('Baptism appointments must be booked at least 7 days in advance.');
+            expect(getAdvanceBookingErrorMessage(14, 'Wedding')).toBe('Wedding appointments must be booked at least 14 days in advance.');
+            expect(getAdvanceBookingErrorMessage(30)).toBe('Appointments must be booked at least 30 days in advance.');
+        });
+
+        test('allows same-day future time when daysAhead is 0, while rejecting past dates and past times today', () => {
+            // Same day, future time (14:00 > 12:00) -> accepted
+            expect(validateFutureDate('2026-06-10', '14:00', baseNow, { daysAhead: 0, serviceType: 'House Blessing' }).ok).toBe(true);
+
+            // Same day, past time (10:00 < 12:00) -> rejected
+            const pastTimeRes = validateFutureDate('2026-06-10', '10:00', baseNow, { daysAhead: 0, serviceType: 'House Blessing' });
+            expect(pastTimeRes.ok).toBe(false);
+
+            // Yesterday -> rejected
+            const yesterdayRes = validateFutureDate('2026-06-09', '14:00', baseNow, { daysAhead: 0, serviceType: 'House Blessing' });
+            expect(yesterdayRes.ok).toBe(false);
+            expect(yesterdayRes.error).toBe('Appointment date must be today or in the future.');
+        });
+
+        test('enforces custom 14-day and 30-day lead times in validateFutureDate and validateBookingSubmission', () => {
+            // 13 days ahead with daysAhead: 14 -> rejected with dynamic message
+            const res13 = validateFutureDate('2026-06-23', '10:00', baseNow, {
+                daysAhead: 14,
+                serviceType: 'Wedding',
+            });
+            expect(res13.ok).toBe(false);
+            expect(res13.error).toBe('Wedding appointments must be booked at least 14 days in advance.');
+
+            // Exactly 14 days ahead (2026-06-24) -> accepted
+            const res14 = validateFutureDate('2026-06-24', '10:00', baseNow, {
+                daysAhead: 14,
+                serviceType: 'Wedding',
+            });
+            expect(res14.ok).toBe(true);
+
+            // 29 days ahead with daysAhead: 30 -> rejected
+            const sub29 = validateBookingSubmission(
+                {
+                    appointmentDate: '2026-07-09',
+                    appointmentTime: '10:00',
+                    serviceType: 'Marriage Preparation',
+                    daysAhead: 30,
+                    availability: true,
+                    requirements: [],
+                },
+                baseNow
+            );
+            expect(sub29.ok).toBe(false);
+            expect(sub29.error).toBe('Marriage Preparation appointments must be booked at least 30 days in advance.');
+
+            // Exactly 30 days ahead (2026-07-10) -> accepted
+            const sub30 = validateBookingSubmission(
+                {
+                    appointmentDate: '2026-07-10',
+                    appointmentTime: '10:00',
+                    serviceType: 'Marriage Preparation',
+                    daysAhead: 30,
+                    availability: true,
+                    requirements: [],
+                },
+                baseNow
+            );
+            expect(sub30.ok).toBe(true);
         });
     });
 });

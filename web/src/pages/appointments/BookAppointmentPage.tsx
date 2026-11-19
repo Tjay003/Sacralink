@@ -19,8 +19,7 @@ import { findServiceByName, getBookableServiceTypes, type ServiceType } from '..
 import {
     createAppointmentWithDocuments,
     validateBookingSubmission,
-    ADVANCE_BOOKING_ERROR_MESSAGE,
-    WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE,
+    getAdvanceBookingErrorMessage,
 } from '../../lib/supabase/appointments';
 import { isWeddingService } from '../../lib/supabase/serviceTypes';
 import { evaluateParishPool } from '../../lib/supabase/priestAvailability';
@@ -91,7 +90,8 @@ export default function BookAppointmentPage() {
     );
 
     const localToday = getLocalTodayIso();
-    const minBookableDate = getMinBookableDate(new Date(), isWedding ? 7 : 1);
+    const minDaysAhead = selectedService?.min_advance_days ?? (isWedding ? 7 : 1);
+    const minBookableDate = getMinBookableDate(new Date(), minDaysAhead);
     const isToday = formData.appointment_date === localToday;
     const isPastDate = Boolean(formData.appointment_date) && formData.appointment_date < minBookableDate;
     const now = new Date();
@@ -229,7 +229,7 @@ export default function BookAppointmentPage() {
                 date,
                 time,
                 signal,
-                { isWedding, serviceKind: selectedService?.kind }
+                { isWedding, serviceKind: selectedService?.kind, daysAhead: minDaysAhead }
             );
             // A newer date or time has replaced this check; its scan was stopped and its answer is stale
             if (signal.aborted) return;
@@ -239,7 +239,7 @@ export default function BookAppointmentPage() {
         } finally {
             if (!signal.aborted) setCheckingAvailability(false);
         }
-    }, [allChurches, isWedding, selectedService?.kind]);
+    }, [allChurches, isWedding, selectedService?.kind, minDaysAhead]);
 
     // Trigger check on date, time, service_type, or church change
     useEffect(() => {
@@ -351,6 +351,8 @@ export default function BookAppointmentPage() {
             isWedding,
             serviceType: selectedService.name,
             serviceKind: selectedService.kind,
+            daysAhead: minDaysAhead,
+            allowSameDay: minDaysAhead === 0,
         });
 
         if (!validation.ok) {
@@ -567,7 +569,7 @@ export default function BookAppointmentPage() {
                             </div>
                             {isPastDate && (
                                 <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">
-                                    {isWedding ? WEDDING_ADVANCE_BOOKING_ERROR_MESSAGE : ADVANCE_BOOKING_ERROR_MESSAGE}
+                                    {getAdvanceBookingErrorMessage(minDaysAhead, selectedServiceName || (isWedding ? 'Wedding' : undefined))}
                                 </p>
                             )}
                         </div>

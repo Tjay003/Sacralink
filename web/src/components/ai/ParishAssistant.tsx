@@ -393,6 +393,9 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
     }, [bookingDraft?.step, bookingDraft?.churchId, activeChurchId]);
 
     // Load available time slots when at 'time' step
+    const selectedDraftService = servicesList.find((s) => s.id === bookingDraft?.serviceTypeId) ?? null;
+    const draftMinAdvanceDays = bookingDraft?.minAdvanceDays ?? selectedDraftService?.min_advance_days ?? undefined;
+
     useEffect(() => {
         if (bookingDraft?.step === 'time' && bookingDraft.churchId && bookingDraft.date) {
             let cancelled = false;
@@ -402,6 +405,7 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
                 isWedding,
                 serviceKind: bookingDraft.serviceKind ?? undefined,
                 serviceType: bookingDraft.serviceTypeName,
+                daysAhead: draftMinAdvanceDays,
             }).then((slots) => {
                 if (!cancelled) {
                     setOpenTimeSlotsList(slots);
@@ -414,7 +418,7 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
                 cancelled = true;
             };
         }
-    }, [bookingDraft?.step, bookingDraft?.churchId, bookingDraft?.date, bookingDraft?.serviceKind, bookingDraft?.serviceTypeName]);
+    }, [bookingDraft?.step, bookingDraft?.churchId, bookingDraft?.date, bookingDraft?.serviceKind, bookingDraft?.serviceTypeName, draftMinAdvanceDays]);
 
     // Load parish clergy when at 'priest' step
     useEffect(() => {
@@ -463,11 +467,11 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
         }
     }, [bookingDraft?.serviceTypeId]);
 
-    // Candidate future dates (next 7 future days, strictly no past dates, 1 week ahead for weddings)
+    // Candidate future dates (next 7 future days, strictly no past dates, respecting service min_advance_days)
     const isWeddingDraft = isWeddingService(bookingDraft?.serviceKind, bookingDraft?.serviceTypeName);
     const futureDateCandidates = useMemo(
-        () => getFutureDateCandidates(7, { isWedding: isWeddingDraft }),
-        [isWeddingDraft]
+        () => getFutureDateCandidates(7, { isWedding: isWeddingDraft, daysAhead: draftMinAdvanceDays }),
+        [isWeddingDraft, draftMinAdvanceDays]
     );
 
     // Booking Guide: Start flow
@@ -526,6 +530,7 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
             serviceTypeId: service.id,
             serviceTypeName: service.name,
             serviceKind: service.kind,
+            minAdvanceDays: service.min_advance_days,
             step: 'date',
         };
         setBookingDraft(updated);
@@ -1044,6 +1049,7 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
                                 serviceTypeId: matched.id,
                                 serviceTypeName: matched.name,
                                 serviceKind: matched.kind,
+                                minAdvanceDays: matched.min_advance_days,
                                 step: 'date',
                             };
                             setBookingDraft(newDraft);
@@ -1087,6 +1093,7 @@ export default function ParishAssistant({ isSidebarOpen = false }: ParishAssista
                         isWedding,
                         serviceKind: bookingDraft.serviceKind ?? undefined,
                         serviceType: bookingDraft.serviceTypeName,
+                        daysAhead: draftMinAdvanceDays,
                     };
                     if (proposal.field === 'date' && bookingDraft.churchId) {
                         const validation = await validateProposedDate(bookingDraft.churchId, proposal.value, serviceOpts);
