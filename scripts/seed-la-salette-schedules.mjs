@@ -13,9 +13,18 @@ try {
   createClient = mod.createClient;
 }
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://oaczurouvaevebpimply.supabase.co';
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hY3p1cm91dmFldmVicGltcGx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc2ODQyNjUsImV4cCI6MjA4MzI2MDI2NX0.bA98oV-XWr4znveh5nWlfKeZpcFNEeXy6qhssSi6kFU';
-const CHURCH_ID = '9d032df6-ee6d-436e-9965-a0c05f09cd92';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+const CHURCH_ID = process.env.SEED_CHURCH_ID;
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !CHURCH_ID || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
+  console.error(
+    'Missing required environment variables. Set VITE_SUPABASE_URL (or SUPABASE_URL), VITE_SUPABASE_ANON_KEY (or SUPABASE_ANON_KEY), SEED_CHURCH_ID, SEED_ADMIN_EMAIL, and SEED_ADMIN_PASSWORD.'
+  );
+  process.exit(1);
+}
 
 const schedules = [
   { day_of_week: 'Sunday', time: '06:30:00', language: 'Filipino' },
@@ -33,10 +42,10 @@ const schedules = [
 async function seed() {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  console.log('Authenticating as user2@gmail.com...');
+  console.log(`Authenticating as ${ADMIN_EMAIL}...`);
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-    email: 'user2@gmail.com',
-    password: 'lolgamers123'
+    email: ADMIN_EMAIL,
+    password: ADMIN_PASSWORD
   });
 
   if (authError) {

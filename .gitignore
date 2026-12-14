@@ -20,6 +20,12 @@ web/e2e-local/tmp-*.spec.ts
 # Database backups (contain real user data)
 backups/
 
+# Supabase CLI temp files
+supabase/.temp/
+
+# Local tool artifacts
+.lavish/
+
 # Environment Variables
 .env
 .env.local

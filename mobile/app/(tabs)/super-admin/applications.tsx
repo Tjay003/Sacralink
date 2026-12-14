@@ -102,7 +102,9 @@ export default function SuperAdminApplicationsScreen() {
   const resolveDocUrl = (url?: string | null) => {
     if (!url) return '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    return `https://oaczurouvaevebpimply.supabase.co/storage/v1/object/public/church-images/${url}`;
+    const baseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
+    if (!baseUrl) return '';
+    return `${baseUrl}/storage/v1/object/public/church-images/${url}`;
   };
 
   const handleOpenDoc = async (url?: string | null, docLabel = 'Document') => {

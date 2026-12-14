@@ -12,7 +12,7 @@ interface SanctuaryVirtualTourProps {
     onPanoramaUpdated?: (newUrl: string) => void;
 }
 
-const FALLBACK_PANORAMA_URL = 'https://oaczurouvaevebpimply.supabase.co/storage/v1/object/public/church-images/panoramas/b2tabj6xh1v.jpg';
+const FALLBACK_PANORAMA_URL = import.meta.env.VITE_FALLBACK_PANORAMA_URL || '';
 
 export default function SanctuaryVirtualTour({
     churchId,
@@ -165,22 +165,38 @@ export default function SanctuaryVirtualTour({
             )}
 
             {/* Viewer Container */}
-            <div className="h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-border/60 relative bg-black/5">
-                {/* Floating Top-Left Badge */}
-                <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-primary border border-border/60 text-xs font-semibold shadow-xs backdrop-blur-xs pointer-events-none">
-                    <Eye className="w-3.5 h-3.5 text-primary" />
-                    <span>Drag to look around</span>
-                </div>
+            <div className="h-[380px] sm:h-[420px] rounded-2xl overflow-hidden border border-border/60 relative bg-secondary-50">
+                {activePanoramaUrl ? (
+                    <>
+                        {/* Floating Top-Left Badge */}
+                        <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-primary border border-border/60 text-xs font-semibold shadow-xs backdrop-blur-xs pointer-events-none">
+                            <Eye className="w-3.5 h-3.5 text-primary" />
+                            <span>Drag to look around</span>
+                        </div>
 
-                {/* Direct Interactive 360 Photo Sphere Viewer */}
-                <div className="w-full h-full relative" style={{ isolation: 'isolate' }}>
-                    <ReactPhotoSphereViewer
-                        src={activePanoramaUrl}
-                        height={'100%'}
-                        width={'100%'}
-                        container={''}
-                    />
-                </div>
+                        {/* Direct Interactive 360 Photo Sphere Viewer */}
+                        <div className="w-full h-full relative" style={{ isolation: 'isolate' }}>
+                            <ReactPhotoSphereViewer
+                                src={activePanoramaUrl}
+                                height={'100%'}
+                                width={'100%'}
+                                container={''}
+                            />
+                        </div>
+                    </>
+                ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center px-6">
+                        <Eye className="w-8 h-8 text-muted mb-3" />
+                        <p className="text-sm font-semibold text-foreground">
+                            No 360° sanctuary panorama uploaded yet.
+                        </p>
+                        <p className="text-xs text-muted mt-1 max-w-md">
+                            {canManage
+                                ? 'Upload an equirectangular sanctuary photo above to enable the virtual tour.'
+                                : 'Check back later once the parish uploads a virtual sanctuary tour.'}
+                        </p>
+                    </div>
+                )}
             </div>
 
             {/* Privacy Blur Modal */}

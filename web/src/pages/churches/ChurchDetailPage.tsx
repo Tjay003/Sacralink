@@ -86,7 +86,7 @@ type ScheduleItem = MassSchedule & { mass_type?: string; description?: string };
 // The audit trail export is enabled for church compliance & governance
 const AUDIT_EXPORT_ENABLED = true;
 
-const FALLBACK_PANORAMA_URL = 'https://oaczurouvaevebpimply.supabase.co/storage/v1/object/public/church-images/panoramas/b2tabj6xh1v.jpg';
+const FALLBACK_PANORAMA_URL = import.meta.env.VITE_FALLBACK_PANORAMA_URL || '';
 
 interface SupporterRow {
     user_id: string;

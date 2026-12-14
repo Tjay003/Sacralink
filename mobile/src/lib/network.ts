@@ -113,7 +113,12 @@ class NetworkService {
         const fallbackController = new AbortController();
         const fallbackTimeout = setTimeout(() => fallbackController.abort(), 3500);
 
-        const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://oaczurouvaevebpimply.supabase.co';
+        const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+        if (!supabaseUrl) {
+          clearTimeout(fallbackTimeout);
+          this.setOnline(false);
+          return false;
+        }
         const fallbackRes = await fetch(`${supabaseUrl}/rest/v1/`, {
           method: 'HEAD',
           cache: 'no-store',

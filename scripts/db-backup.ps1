@@ -10,6 +10,7 @@
   Not included: Supabase Storage FILES (QR codes, avatars, receipts). Only their database rows are.
 
   The password is never stored or printed. Provide it for the current terminal session only:
+    $env:SUPABASE_PROJECT_REF = '<your-supabase-project-ref>'
     $env:SUPABASE_DB_PASSWORD = '<Project Settings > Database > Database password>'
     powershell -File scripts/db-backup.ps1
   Or paste a full connection string instead (Dashboard > Connect > Session pooler):
@@ -28,7 +29,7 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 if (-not $OutDir) { $OutDir = Join-Path $root 'backups' }
 
-$projectRef = 'oaczurouvaevebpimply'
+$projectRef = $env:SUPABASE_PROJECT_REF
 
 $dockerUp = $false
 try { docker info 2>&1 | Out-Null; $dockerUp = ($LASTEXITCODE -eq 0) } catch { $dockerUp = $false }
@@ -39,13 +40,16 @@ $candidates = @()
 if ($env:SUPABASE_DB_URL) {
   $candidates += $env:SUPABASE_DB_URL
 } elseif ($env:SUPABASE_DB_PASSWORD) {
+  if (-not $projectRef) {
+    throw 'Set $env:SUPABASE_PROJECT_REF (or provide $env:SUPABASE_DB_URL) first. See the header of this script.'
+  }
   $pw = [uri]::EscapeDataString($env:SUPABASE_DB_PASSWORD)
   foreach ($poolerHost in @('aws-1-ap-south-1.pooler.supabase.com', 'aws-0-ap-south-1.pooler.supabase.com')) {
     $candidates += "postgresql://postgres.${projectRef}:${pw}@${poolerHost}:5432/postgres"
   }
   $candidates += "postgresql://postgres:${pw}@db.${projectRef}.supabase.co:5432/postgres"
 } else {
-  throw 'Set $env:SUPABASE_DB_PASSWORD (or $env:SUPABASE_DB_URL) first. See the header of this script.'
+  throw 'Set $env:SUPABASE_DB_PASSWORD + $env:SUPABASE_PROJECT_REF (or $env:SUPABASE_DB_URL) first. See the header of this script.'
 }
 
 $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'

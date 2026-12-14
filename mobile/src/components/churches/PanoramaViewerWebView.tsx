@@ -24,9 +24,8 @@ interface PanoramaViewerWebViewProps {
   onClose?: () => void;
 }
 
-// Fallback sample equirectangular photo sphere from SacraLink Supabase storage
-const SAMPLE_PANORAMA =
-  'https://oaczurouvaevebpimply.supabase.co/storage/v1/object/public/church-images/panoramas/b2tabj6xh1v.jpg';
+// Optional fallback equirectangular photo sphere URL configured via env
+const SAMPLE_PANORAMA = process.env.EXPO_PUBLIC_FALLBACK_PANORAMA_URL || '';
 
 export function PanoramaViewerWebView({
   panoramaUrl,
@@ -247,6 +246,20 @@ export function PanoramaViewerWebView({
   }
 
   // Inline preview container
+  if (!activeUrl) {
+    return (
+      <View className="w-full h-64 rounded-3xl overflow-hidden border border-slate-200 bg-slate-50 items-center justify-center px-6">
+        <Compass size={28} color="#94A3B8" />
+        <Text className="text-sm font-semibold text-slate-700 mt-3 text-center">
+          No 360° sanctuary panorama uploaded yet.
+        </Text>
+        <Text className="text-xs text-slate-500 mt-1 text-center">
+          Parish administrators can upload an equirectangular sanctuary photo from the web portal.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View className="w-full h-64 rounded-3xl overflow-hidden border border-slate-200 bg-slate-950 shadow-sm">
       {renderViewer(false)}
